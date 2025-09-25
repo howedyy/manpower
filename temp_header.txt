@@ -1,0 +1,133 @@
+﻿<?php
+require_once '../includes/auth.php';
+require_once '../includes/functions.php';
+
+// Require supervisor role
+requireRole(['section_head']);
+
+$current_user = getCurrentUser();
+$projects = getAllProjects();
+$shifts = getAllShifts();
+
+// Get supervisor's assigned project
+$assigned_project = null;
+$security_points = [];
+$project_requirements = null;
+if ($current_user['assigned_project_id']) {
+    $assigned_project = getProjectById($current_user['assigned_project_id']);
+    $security_points = getSecurityPointsByProjectId($current_user['assigned_project_id']);
+    
+    // Get project requirements
+    try {
+        $pdo = getDBConnection();
+        $stmt = $pdo->prepare("
+            SELECT required_personnel, minimum_personnel 
+            FROM project_requirements 
+            WHERE project_id = ? 
+            LIMIT 1
+        ");
+        $stmt->execute([$current_user['assigned_project_id']]);
+        $project_requirements = $stmt->fetch();
+        
+        // Fallback values if no project requirements found
+        if (!$project_requirements) {
+            $project_requirements = [
+                'required_personnel' => 10,  // Default value
+                'minimum_personnel' => 5     // Default value
+            ];
+        }
+    } catch (Exception $e) {
+        error_log("Get project requirements error: " . $e->getMessage());
+        $project_requirements = [
+            'required_personnel' => 10,  // Default value
+            'minimum_personnel' => 5     // Default value
+        ];
+    }
+}
+
+$success_message = '';
+$error_message = '';
+
+// Handle form submission
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    if (!verifyCSRFToken($_POST['csrf_token'] ?? '')) {
+        $error_message = 'Ø®Ø·Ø£ ÙÙŠ Ø§Ù„ØªØ­Ù‚Ù‚ Ù…Ù† Ø§Ù„Ø£Ù…Ø§Ù†';
+    } else {
+        $personnel_names = [];
+        $personnel_details = [];
+        
+        // Process personnel names
+        if (!empty($_POST['personnel_names'])) {
+            foreach ($_POST['personnel_names'] as $name) {
+                if (!empty(trim($name))) {
+                    $personnel_names[] = trim($name);
+                }
+            }
+        }
+        
+        // Process personnel details
+        if (!empty($_POST['personnel_details'])) {
+            foreach ($_POST['personnel_details'] as $detail) {
+                if (!empty(trim($detail['name']))) {
+                    $personnel_details[] = [
+                        'name' => trim($detail['name']),
+                        'employee_id' => trim($detail['employee_id'] ?? ''),
+                        'assignment_type' => trim($detail['assignment_type'] ?? ''),
+                        'position' => trim($detail['position'] ?? ''),
+                        'security_point_id' => trim($detail['security_point_id'] ?? ''),
+                        'attendance_status' => $detail['attendance_status'] ?? 'present',
+                        'notes' => trim($detail['notes'] ?? '')
+                    ];
+                }
+            }
+        }
+        
+        $entry_data = [
+            'project_id' => $assigned_project ? $assigned_project['id'] : ($_POST['project_id'] ?? ''),
+            'shift_id' => $_POST['shift_id'] ?? '',
+            'entry_date' => $_POST['entry_date'] ?? '',
+            'total_personnel' => count($personnel_names),
+            'personnel_names' => $personnel_names,
+            'personnel_details' => $personnel_details,
+            'supervisor_notes' => trim($_POST['supervisor_notes'] ?? '')
+        ];
+        
+        $validation_errors = validateManpowerEntry($entry_data);
+        
+        if (empty($validation_errors)) {
+            $result = submitManpowerEntry($entry_data);
+            if ($result['success']) {
+                $success_message = $result['message'];
+                // Clear form data
+                $_POST = [];
+            } else {
+                $error_message = $result['message'];
+            }
+        } else {
+            $error_message = implode('<br>', $validation_errors);
+        }
+    }
+}
+
+// Get supervisor's recent submissions
+$recent_entries = getManpowerEntries([
+    'project_id' => $assigned_project ? $assigned_project['id'] : null,
+    'date_from' => date('Y-m-d', strtotime('-30 days'))
+]);
+
+// Filter only this supervisor's entries
+$recent_entries = array_filter($recent_entries, function($entry) {
+    return $entry['supervisor_id'] == $_SESSION['user_id'];
+});
+?>
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ù„ÙˆØ­Ø© ØªØ­ÙƒÙ… Ø§Ù„Ù…Ø´Ø±Ù - Ù†Ø¸Ø§Ù… ØªØªØ¨Ø¹ Ø§Ù„Ù‚ÙˆÙ‰ Ø§Ù„Ø¹Ø§Ù…Ù„Ø©</title>
+    <link rel="stylesheet" href="../assets/css/bootstrap.min.css">
+    <link rel="stylesheet" href="../assets/css/font-awesome.min.css">
+    <link rel="stylesheet" href="../assets/css/arabic-style.css">
+    

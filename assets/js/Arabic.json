@@ -1,0 +1,38 @@
+{
+    "decimal": "",
+    "emptyTable": "لا توجد بيانات متاحة في الجدول",
+    "info": "عرض _START_ إلى _END_ من _TOTAL_ إدخالات",
+    "infoEmpty": "عرض 0 إلى 0 من 0 إدخالات",
+    "infoFiltered": "(مرشح من _MAX_ إجمالي الإدخالات)",
+    "infoPostFix": "",
+    "thousands": ",",
+    "lengthMenu": "عرض _MENU_ إدخالات",
+    "loadingRecords": "جاري التحميل...",
+    "processing": "جاري المعالجة...",
+    "search": "البحث:",
+    "zeroRecords": "لم يتم العثور على سجلات مطابقة",
+    "paginate": {
+        "first": "الأول",
+        "last": "الأخير",
+        "next": "التالي",
+        "previous": "السابق"
+    },
+    "aria": {
+        "sortAscending": ": تفعيل لترتيب العمود تصاعدياً",
+        "sortDescending": ": تفعيل لترتيب العمود تنازلياً"
+    },
+    "select": {
+        "rows": {
+            "_": "تم تحديد %d صفوف",
+            "0": "لم يتم تحديد أي صف",
+            "1": "تم تحديد صف واحد"
+        }
+    },
+    "buttons": {
+        "copy": "نسخ",
+        "excel": "إكسل",
+        "pdf": "PDF",
+        "print": "طباعة",
+        "colvis": "إظهار/إخفاء الأعمدة"
+    }
+}

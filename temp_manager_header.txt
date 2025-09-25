@@ -1,0 +1,444 @@
+﻿<?php
+require_once '../includes/auth.php';
+require_once '../includes/functions.php';
+
+// Require manager role
+requireRole(['manager', 'admin']);
+
+$current_user = getCurrentUser();
+$projects = getAllProjects();
+$shifts = getAllShifts();
+
+// Get dashboard statistics
+$stats = getDashboardStats();
+
+// Get different types of entries for review
+$pending_entries = getManpowerEntries(['status' => 'pending']);
+$approved_entries = getManpowerEntries(['status' => 'approved', 'date_from' => date('Y-m-d', strtotime('-7 days'))]);
+$rejected_entries = getManpowerEntries(['status' => 'rejected', 'date_from' => date('Y-m-d', strtotime('-30 days'))]);
+$needs_revision_entries = getManpowerEntries(['status' => 'needs_revision']);
+$today_entries = getManpowerEntries(['date_from' => date('Y-m-d'), 'date_to' => date('Y-m-d')]);
+
+// Handle various actions
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action'])) {
+    if (!verifyCSRFToken($_POST['csrf_token'] ?? '')) {
+        $error_message = 'Ø®Ø·Ø£ ÙÙŠ Ø§Ù„ØªØ­Ù‚Ù‚ Ù…Ù† Ø§Ù„Ø£Ù…Ø§Ù†';
+    } else {
+        if ($_POST['action'] === 'update_status') {
+            $entry_id = $_POST['entry_id'] ?? '';
+            $status = $_POST['status'] ?? '';
+            $comments = $_POST['comments'] ?? '';
+            
+            $result = updateEntryStatus($entry_id, $status, $comments);
+            if ($result['success']) {
+                $success_message = $result['message'];
+                // Refresh all entry data
+                $pending_entries = getManpowerEntries(['status' => 'pending']);
+                $approved_entries = getManpowerEntries(['status' => 'approved', 'date_from' => date('Y-m-d', strtotime('-7 days'))]);
+                $rejected_entries = getManpowerEntries(['status' => 'rejected', 'date_from' => date('Y-m-d', strtotime('-30 days'))]);
+                $needs_revision_entries = getManpowerEntries(['status' => 'needs_revision']);
+                $today_entries = getManpowerEntries(['date_from' => date('Y-m-d'), 'date_to' => date('Y-m-d')]);
+            } else {
+                $error_message = $result['message'];
+            }
+        } elseif ($_POST['action'] === 'delete_entry') {
+            $entry_id = $_POST['entry_id'] ?? '';
+            
+            $result = deleteManpowerEntry($entry_id);
+            if ($result['success']) {
+                $success_message = $result['message'];
+                // Refresh all entry data
+                $pending_entries = getManpowerEntries(['status' => 'pending']);
+                $approved_entries = getManpowerEntries(['status' => 'approved', 'date_from' => date('Y-m-d', strtotime('-7 days'))]);
+                $rejected_entries = getManpowerEntries(['status' => 'rejected', 'date_from' => date('Y-m-d', strtotime('-30 days'))]);
+                $needs_revision_entries = getManpowerEntries(['status' => 'needs_revision']);
+                $today_entries = getManpowerEntries(['date_from' => date('Y-m-d'), 'date_to' => date('Y-m-d')]);
+            } else {
+                $error_message = $result['message'];
+            }
+        }
+    }
+}
+
+// Get recent approved entries
+$recent_approved = getManpowerEntries([
+    'status' => 'approved',
+    'date_from' => date('Y-m-d', strtotime('-7 days'))
+]);
+
+// Get supervisors under this manager
+$my_supervisors = getSupervisorsUnderManager($current_user['id']);
+?>
+
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ù„ÙˆØ­Ø© ØªØ­ÙƒÙ… Ø§Ù„Ù…Ø¯ÙŠØ± - Ù†Ø¸Ø§Ù… ØªØªØ¨Ø¹ Ø§Ù„Ù‚ÙˆÙ‰ Ø§Ù„Ø¹Ø§Ù…Ù„Ø©</title>
+    <link rel="stylesheet" href="../assets/css/bootstrap.min.css">
+    <link rel="stylesheet" href="../assets/css/font-awesome.min.css">
+    <link rel="stylesheet" href="../assets/css/arabic-style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+</head>
+<body>
+    <?php include '../header.php'; ?>
+    
+    <div class="container" style="margin-top: 70px;">
+        <div class="row">
+            <div class="col-md-12">
+                <h1 class="page-title">
+                    <i class="fa fa-dashboard"></i>
+                    Ù„ÙˆØ­Ø© ØªØ­ÙƒÙ… Ø§Ù„Ù…Ø¯ÙŠØ±
+                </h1>
+                
+                <?php if (isset($success_message)): ?>
+                    <div class="alert alert-success">
+                        <i class="fa fa-check-circle"></i> <?php echo $success_message; ?>
+                    </div>
+                <?php endif; ?>
+                
+                <?php if (isset($error_message)): ?>
+                    <div class="alert alert-danger">
+                        <i class="fa fa-exclamation-circle"></i> <?php echo $error_message; ?>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </div>
+        
+        <!-- Statistics Cards -->
+        <div class="row">
+            <div class="col-md-3">
+                <div class="dashboard-card">
+                    <div class="card-icon" style="background: #3498db;">
+                        <i class="fa fa-file-text"></i>
+                    </div>
+                    <div class="card-title">Ø¥Ø¬Ù…Ø§Ù„ÙŠ Ø§Ù„Ø¥Ø¯Ø®Ø§Ù„Ø§Øª</div>
+                    <div class="card-value"><?php echo $stats['summary']['total_entries'] ?? 0; ?></div>
+                    <div class="card-subtitle">Ø§Ù„ÙŠÙˆÙ…</div>
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="dashboard-card">
+                    <div class="card-icon" style="background: #f39c12;">
+                        <i class="fa fa-clock-o"></i>
+                    </div>
+                    <div class="card-title">ÙÙŠ Ø§Ù„Ø§Ù†ØªØ¸Ø§Ø±</div>
+                    <div class="card-value"><?php echo $stats['summary']['pending_entries'] ?? 0; ?></div>
+                    <div class="card-subtitle">ÙŠØ­ØªØ§Ø¬ Ù…Ø±Ø§Ø¬Ø¹Ø©</div>
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="dashboard-card">
+                    <div class="card-icon" style="background: #27ae60;">
+                        <i class="fa fa-check-circle"></i>
+                    </div>
+                    <div class="card-title">Ù…ÙˆØ§ÙÙ‚ Ø¹Ù„ÙŠÙ‡Ø§</div>
+                    <div class="card-value"><?php echo $stats['summary']['approved_entries'] ?? 0; ?></div>
+                    <div class="card-subtitle">Ø§Ù„ÙŠÙˆÙ…</div>
+                </div>
+            </div>
+            
+            <div class="col-md-3">
+                <div class="dashboard-card">
+                    <div class="card-icon" style="background: #e74c3c;">
+                        <i class="fa fa-users"></i>
+                    </div>
+                    <div class="card-title">Ø¥Ø¬Ù…Ø§Ù„ÙŠ Ø§Ù„Ø£ÙØ±Ø§Ø¯</div>
+                    <div class="card-value"><?php echo $stats['summary']['total_personnel'] ?? 0; ?></div>
+                    <div class="card-subtitle">Ø§Ù„ÙŠÙˆÙ…</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- My Supervisors Section -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="form-section">
+                    <h3><i class="fa fa-users"></i> Ø§Ù„Ù…Ø´Ø±ÙÙŠÙ† Ø§Ù„ØªØ§Ø¨Ø¹ÙŠÙ† Ù„ÙŠ</h3>
+                    
+                    <?php if (empty($my_supervisors)): ?>
+                        <div class="alert alert-warning">
+                            <i class="fa fa-exclamation-triangle"></i> 
+                            Ù„Ø§ ÙŠÙˆØ¬Ø¯ Ù…Ø´Ø±ÙÙŠÙ† ØªØ§Ø¨Ø¹ÙŠÙ† Ù„Ùƒ Ø­Ø§Ù„ÙŠØ§Ù‹. ÙŠØ±Ø¬Ù‰ Ù…Ø±Ø§Ø¬Ø¹Ø© Ù…Ø¯ÙŠØ± Ø§Ù„Ù†Ø¸Ø§Ù… Ù„ØªØ®ØµÙŠØµ Ø§Ù„Ù…Ø´Ø±ÙÙŠÙ†.
+                        </div>
+                    <?php else: ?>
+                        <div class="row">
+                            <?php foreach ($my_supervisors as $supervisor): ?>
+                                <div class="col-md-4 col-sm-6">
+                                    <div class="supervisor-card">
+                                        <div class="supervisor-header">
+                                            <i class="fa fa-user"></i>
+                                            <strong><?php echo htmlspecialchars($supervisor['full_name']); ?></strong>
+                                        </div>
+                                        <div class="supervisor-details">
+                                            <div class="detail-item">
+                                                <span class="detail-label">Ø§Ù„Ù…Ø´Ø±ÙˆØ¹:</span>
+                                                <span class="detail-value"><?php echo htmlspecialchars($supervisor['assigned_project_name'] ?? 'ØºÙŠØ± Ù…Ø­Ø¯Ø¯'); ?></span>
+                                            </div>
+                                            <div class="detail-item">
+                                                <span class="detail-label">Ø§Ø³Ù… Ø§Ù„Ù…Ø³ØªØ®Ø¯Ù…:</span>
+                                                <span class="detail-value"><?php echo htmlspecialchars($supervisor['username']); ?></span>
+                                            </div>
+                                            <div class="detail-item">
+                                                <span class="detail-label">Ø§Ù„Ø¨Ø±ÙŠØ¯ Ø§Ù„Ø¥Ù„ÙƒØªØ±ÙˆÙ†ÙŠ:</span>
+                                                <span class="detail-value"><?php echo htmlspecialchars($supervisor['email']); ?></span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+                            <?php endforeach; ?>
+                        </div>
+                        
+                        <div class="alert alert-info">
+                            <i class="fa fa-info-circle"></i> 
+                            <strong>Ù…Ù„Ø§Ø­Ø¸Ø©:</strong> Ø³ØªØ´Ø§Ù‡Ø¯ ÙÙ‚Ø· Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª ÙˆØ§Ù„ØªÙ‚Ø§Ø±ÙŠØ± Ø§Ù„Ø®Ø§ØµØ© Ø¨Ø§Ù„Ù…Ø´Ø±ÙÙŠÙ† Ø§Ù„Ù…Ø°ÙƒÙˆØ±ÙŠÙ† Ø£Ø¹Ù„Ø§Ù‡.
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+        
+        <div class="row">
+            <!-- Dynamic Entries Section -->
+            <div class="col-md-6">
+                <div class="form-section">
+                    <div class="entries-header">
+                        <h3><i class="fa fa-list"></i> Ø§Ù„Ø¥Ø¯Ø®Ø§Ù„Ø§Øª</h3>
+                        <div class="dropdown entries-dropdown">
+                            <button class="btn btn-primary dropdown-toggle" type="button" id="entriesDropdown" data-toggle="dropdown" aria-haspopup="true" aria-expanded="false">
+                                <i class="fa fa-clock-o"></i> Ø§Ù„Ù…Ø¹Ù„Ù‚Ø© Ù„Ù„Ù…Ø±Ø§Ø¬Ø¹Ø© <span class="badge"><?php echo count($pending_entries); ?></span>
+                                <span class="caret"></span>
+                            </button>
+                            <ul class="dropdown-menu" aria-labelledby="entriesDropdown">
+                                <li><a href="manager_pending.php">
+                                    <i class="fa fa-clock-o"></i> Ø§Ù„Ø¥Ø¯Ø®Ø§Ù„Ø§Øª Ø§Ù„Ù…Ø¹Ù„Ù‚Ø© 
+                                    <span class="badge pull-left"><?php echo count($pending_entries); ?></span>
+                                </a></li>
+                                <li><a href="manager_approved.php">
+                                    <i class="fa fa-check-circle"></i> Ø§Ù„Ø¥Ø¯Ø®Ø§Ù„Ø§Øª Ø§Ù„Ù…Ø¹ØªÙ…Ø¯Ø©
+                                    <span class="badge pull-left"><?php echo count($approved_entries); ?></span>
+                                </a></li>
+                                <li><a href="manager_all_entries.php">
+                                    <i class="fa fa-list"></i> Ø¬Ù…ÙŠØ¹ Ø§Ù„Ø¥Ø¯Ø®Ø§Ù„Ø§Øª
+                                    <span class="badge pull-left"><?php echo count($pending_entries) + count($approved_entries) + count($rejected_entries) + count($needs_revision_entries) + count($today_entries); ?></span>
+                                </a></li>
+                                <li class="divider"></li>
+                                <li><a href="manager_all_entries.php?status=rejected">
+                                    <i class="fa fa-times-circle"></i> Ø§Ù„Ø¥Ø¯Ø®Ø§Ù„Ø§Øª Ø§Ù„Ù…Ø±ÙÙˆØ¶Ø©
+                                    <span class="badge pull-left"><?php echo count($rejected_entries); ?></span>
+                                </a></li>
+                                <li><a href="manager_all_entries.php?status=needs_revision">
+                                    <i class="fa fa-edit"></i> ØªØ­ØªØ§Ø¬ Ù…Ø±Ø§Ø¬Ø¹Ø©
+                                    <span class="badge pull-left"><?php echo count($needs_revision_entries); ?></span>
+                                </a></li>
+                            </ul>
+                        </div>
+                    </div>
+                    
+                    <!-- Quick Overview -->
+                    <div class="overview-section">
+                        <div class="alert alert-info">
+                            <h4><i class="fa fa-info-circle"></i> Ù„ÙˆØ­Ø© Ø§Ù„ØªØ­ÙƒÙ… Ø§Ù„Ø³Ø±ÙŠØ¹</h4>
+                            <p>Ø§Ø³ØªØ®Ø¯Ù… Ø§Ù„Ù‚Ø§Ø¦Ù…Ø© Ø§Ù„Ù…Ù†Ø³Ø¯Ù„Ø© Ø£Ø¹Ù„Ø§Ù‡ Ù„Ù„ÙˆØµÙˆÙ„ Ø¥Ù„Ù‰ ØµÙØ­Ø§Øª Ø§Ù„Ø¥Ø¯Ø®Ø§Ù„Ø§Øª Ø§Ù„Ù…Ø®ØªÙ„ÙØ©:</p>
+                            <div class="quick-links">
+                                <a href="manager_pending.php" class="btn btn-warning btn-sm">
+                                    <i class="fa fa-clock-o"></i> Ø§Ù„Ø¥Ø¯Ø®Ø§Ù„Ø§Øª Ø§Ù„Ù…Ø¹Ù„Ù‚Ø© (<?php echo count($pending_entries); ?>)
+                                </a>
+                                <a href="manager_approved.php" class="btn btn-success btn-sm">
+                                    <i class="fa fa-check-circle"></i> Ø§Ù„Ø¥Ø¯Ø®Ø§Ù„Ø§Øª Ø§Ù„Ù…Ø¹ØªÙ…Ø¯Ø© (<?php echo count($approved_entries); ?>)
+                                </a>
+                                <a href="manager_all_entries.php" class="btn btn-primary btn-sm">
+                                    <i class="fa fa-list"></i> Ø¬Ù…ÙŠØ¹ Ø§Ù„Ø¥Ø¯Ø®Ø§Ù„Ø§Øª
+                                </a>
+                            </div>
+                        </div>
+                        
+                        <?php if (count($pending_entries) > 0): ?>
+                            <div class="alert alert-warning">
+                                <h5><i class="fa fa-exclamation-triangle"></i> ØªÙ†Ø¨ÙŠÙ‡</h5>
+                                <p>Ù„Ø¯ÙŠÙƒ <strong><?php echo count($pending_entries); ?></strong> Ø¥Ø¯Ø®Ø§Ù„ Ù…Ø¹Ù„Ù‚ ÙŠØ­ØªØ§Ø¬ Ù„Ù…Ø±Ø§Ø¬Ø¹ØªÙƒ.</p>
+                                <a href="manager_pending.php" class="btn btn-warning btn-sm">
+                                    <i class="fa fa-arrow-left"></i> Ù…Ø±Ø§Ø¬Ø¹Ø© Ø§Ù„Ø¢Ù†
+                                </a>
+                            </div>
+                        <?php endif; ?>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Charts -->
+            <div class="col-md-6">
+                <div class="chart-container">
+                    <h3 class="chart-title">ØªÙˆØ²ÙŠØ¹ Ø§Ù„Ù‚ÙˆÙ‰ Ø§Ù„Ø¹Ø§Ù…Ù„Ø© Ø­Ø³Ø¨ Ø§Ù„Ù…Ø´Ø±ÙˆØ¹</h3>
+                    <canvas id="projectChart" width="400" height="300"></canvas>
+                </div>
+                
+                <div class="chart-container">
+                    <h3 class="chart-title">ØªÙˆØ²ÙŠØ¹ Ø§Ù„Ù‚ÙˆÙ‰ Ø§Ù„Ø¹Ø§Ù…Ù„Ø© Ø­Ø³Ø¨ Ø§Ù„ÙˆØ±Ø¯ÙŠØ©</h3>
+                    <canvas id="shiftChart" width="400" height="200"></canvas>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Recent Approved Entries -->
+        <div class="row">
+            <div class="col-md-12">
+                <div class="form-section">
+                    <h3><i class="fa fa-check-circle"></i> Ø§Ù„Ø¥Ø¯Ø®Ø§Ù„Ø§Øª Ø§Ù„Ù…Ø¹ØªÙ…Ø¯Ø© Ù…Ø¤Ø®Ø±Ø§Ù‹</h3>
+                    
+                    <?php if (empty($recent_approved)): ?>
+                        <div class="alert alert-info">
+                            <i class="fa fa-info-circle"></i> Ù„Ø§ ØªÙˆØ¬Ø¯ Ø¥Ø¯Ø®Ø§Ù„Ø§Øª Ù…Ø¹ØªÙ…Ø¯Ø© ÙÙŠ Ø§Ù„Ø£Ø³Ø¨ÙˆØ¹ Ø§Ù„Ù…Ø§Ø¶ÙŠ
+                        </div>
+                    <?php else: ?>
+                        <div class="table-responsive">
+                            <table class="table table-striped">
+                                <thead>
+                                    <tr>
+                                        <th>Ø§Ù„ØªØ§Ø±ÙŠØ®</th>
+                                        <th>Ø§Ù„Ù…Ø´Ø±ÙˆØ¹</th>
+                                        <th>Ø§Ù„ÙˆØ±Ø¯ÙŠØ©</th>
+                                        <th>Ø§Ù„Ù…Ø´Ø±Ù</th>
+                                        <th>Ø¹Ø¯Ø¯ Ø§Ù„Ø£ÙØ±Ø§Ø¯</th>
+                                        <th>Ø§Ù„Ù…Ø·Ù„ÙˆØ¨</th>
+                                        <th>Ø§Ù„Ù†Ù‚Øµ</th>
+                                        <th>ØªØ§Ø±ÙŠØ® Ø§Ù„Ø§Ø¹ØªÙ…Ø§Ø¯</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    <?php foreach ($recent_approved as $entry): ?>
+                                        <tr>
+                                            <td><?php echo formatDate($entry['entry_date'], 'd/m/Y'); ?></td>
+                                            <td><?php echo htmlspecialchars($entry['project_name']); ?></td>
+                                            <td><?php echo htmlspecialchars($entry['shift_name']); ?></td>
+                                            <td><?php echo htmlspecialchars($entry['supervisor_name']); ?></td>
+                                            <td><?php echo $entry['total_personnel']; ?></td>
+                                            <td><?php echo $entry['required_personnel'] ?: '-'; ?></td>
+                                            <td class="<?php echo ($entry['shortage'] > 0) ? 'text-danger' : 'text-success'; ?>">
+                                                <?php echo $entry['shortage'] ?: '0'; ?>
+                                            </td>
+                                            <td><?php echo $entry['approved_at'] ? formatDate($entry['approved_at'], 'd/m/Y H:i') : '-'; ?></td>
+                                        </tr>
+                                    <?php endforeach; ?>
+                                </tbody>
+                            </table>
+                        </div>
+                    <?php endif; ?>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <script src="../assets/js/jquery.min.js"></script>
+    <script src="../assets/js/bootstrap.min.js"></script>
+    <script>
+        // Delete confirmation function
+        function confirmDelete(entryId) {
+            if (confirm('Ù‡Ù„ Ø£Ù†Øª Ù…ØªØ£ÙƒØ¯ Ù…Ù† Ø­Ø°Ù Ù‡Ø°Ø§ Ø§Ù„Ø¥Ø¯Ø®Ø§Ù„ØŸ\n\nØªØ­Ø°ÙŠØ±: Ù‡Ø°Ø§ Ø§Ù„Ø¥Ø¬Ø±Ø§Ø¡ Ù„Ø§ ÙŠÙ…ÙƒÙ† Ø§Ù„ØªØ±Ø§Ø¬Ø¹ Ø¹Ù†Ù‡!')) {
+                document.getElementById('deleteForm_' + entryId).submit();
+            }
+        }
+        
+        // Initialize dropdown on page load
+        $(document).ready(function() {
+            // Add click handlers for Bootstrap dropdown
+            $('.entries-dropdown .dropdown-toggle').on('click', function(e) {
+                e.preventDefault();
+                $(this).parent('.dropdown').toggleClass('open');
+            });
+            
+            // Close dropdown when clicking outside
+            $(document).on('click', function(e) {
+                if (!$(e.target).closest('.entries-dropdown').length) {
+                    $('.entries-dropdown').removeClass('open');
+                }
+            });
+        });
+    </script>
+    <script>
+        // Project Chart
+        const projectData = <?php echo json_encode(array_values(array_reduce($stats['manpower_data'], function($carry, $item) {
+            $project = $item['project_name'];
+            if (!isset($carry[$project])) {
+                $carry[$project] = 0;
+            }
+            $carry[$project] += $item['total_personnel'];
+            return $carry;
+        }, []))); ?>;
+        
+        const projectLabels = <?php echo json_encode(array_keys(array_reduce($stats['manpower_data'], function($carry, $item) {
+            $project = $item['project_name'];
+            if (!isset($carry[$project])) {
+                $carry[$project] = 0;
+            }
+            $carry[$project] += $item['total_personnel'];
+            return $carry;
+        }, []))); ?>;
+        
+        const projectCtx = document.getElementById('projectChart').getContext('2d');
+        const projectChart = new Chart(projectCtx, {
+            type: 'doughnut',
+            data: {
+                labels: projectLabels,
+                datasets: [{
+                    data: projectData,
+                    backgroundColor: [
+                        '#3498db', '#e74c3c', '#2ecc71', '#f39c12', 
+                        '#9b59b6', '#1abc9c', '#34495e', '#e67e22'
+                    ]
+                }]
+            },
+            options: {
+                responsive: true,
+                plugins: {
+                    legend: {
+                        position: 'bottom'
+                    }
+                }
+            }
+        });
+        
+        // Shift Chart
+        const shiftData = <?php echo json_encode(array_values(array_reduce($stats['manpower_data'], function($carry, $item) {
+            $shift = $item['shift_name'];
+            if (!isset($carry[$shift])) {
+                $carry[$shift] = 0;
+            }
+            $carry[$shift] += $item['total_personnel'];
+            return $carry;
+        }, []))); ?>;
+        
+        const shiftLabels = <?php echo json_encode(array_keys(array_reduce($stats['manpower_data'], function($carry, $item) {
+            $shift = $item['shift_name'];
+            if (!isset($carry[$shift])) {
+                $carry[$shift] = 0;
+            }
+            $carry[$shift] += $item['total_personnel'];
+            return $carry;
+        }, []))); ?>;
+        
+        const shiftCtx = document.getElementById('shiftChart').getContext('2d');
+        const shiftChart = new Chart(shiftCtx, {
+            type: 'bar',
+            data: {
+                labels: shiftLabels,
+                datasets: [{
+                    label: 'Ø¹Ø¯Ø¯ Ø§Ù„Ø£ÙØ±Ø§Ø¯',
+                    data: shiftData,
+                    backgroundColor: ['#3498db', '#e74c3c', '#2ecc71']
+                }]
+            },
+            options: {
+                responsive: true,
+                scales: {
+                    y: {
+                        beginAtZero: true
+                    }
+                }
+            }
+        });
+    </script>
+    

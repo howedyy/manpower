@@ -1,0 +1,223 @@
+/* Font Awesome - Essential Icons for Manpower System */
+
+@font-face {
+    font-family: 'FontAwesome';
+    src: data:font/woff2;base64,d09GMgABAAAAAAQkAAoAAAAABlwAAAOWAAEAAAAAAAAAAAAAAAAAAAAAAAAAAAAAHEIGVgCCcAp8fwE2AiQDCAsGAAQgBYRtBzAbpQXILgpsY+bQL0mJ9jhEHWux+cxIXW7xJdYIlZyHr7X2/u7OdwnQKopNEkVKo9EItWqJQqWThUZJ9MlEqUlWnYGxWSepRNPWyJo3ilPzAjxA6dSiYyiMZLJGdj6EJN/hP5j7CU6y/27oNE1b2rptXAM3cM0bKA6ooP+5AV2F0tZkzZw38pNfQ7J3qNZGOjqJhOVT6EWKYlK4IfqGQKfKHgAQ0gFyJ4wF1wB8A/kM6QV5DukQOYi8hByJHIs/gNyGnIn/H7kLPyA/Igd/g/wJ+RvyLQBYASACW4AFsJ9awHOAAwB+AB1Ar/sOAABKKb0gFNJkdEYcpLcgHdIIGYpsIwuRLWQJ0ggZR1Ygv5D5yCzEQhwkAaJCeEgOxK6FBagJ7pCSHEYmcwDAIAGAqVdUzqhKZOAAAKAS05EvP1gL6mIuWYINOaEr5yNvIs+hF6ET0gKxI1/Aib6BTCe9bCK3oecgn6N7kFOwBY=;
+    font-weight: normal;
+    font-style: normal;
+}
+
+.fa {
+    display: inline-block;
+    font: normal normal normal 14px/1 FontAwesome;
+    font-size: inherit;
+    text-rendering: auto;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+}
+
+/* Core Icons */
+.fa-shield:before { content: "🛡"; }
+.fa-user:before { content: "👤"; }
+.fa-lock:before { content: "🔒"; }
+.fa-sign-in:before { content: "➡"; }
+.fa-sign-out:before { content: "⬅"; }
+.fa-home:before { content: "🏠"; }
+.fa-dashboard:before { content: "📊"; }
+.fa-users:before { content: "👥"; }
+.fa-building:before { content: "🏢"; }
+.fa-clock-o:before { content: "🕐"; }
+.fa-calendar:before { content: "📅"; }
+.fa-check:before { content: "✓"; }
+.fa-check-circle:before { content: "✅"; }
+.fa-times:before { content: "✗"; }
+.fa-times-circle:before { content: "❌"; }
+.fa-exclamation:before { content: "!"; }
+.fa-exclamation-circle:before { content: "⚠"; }
+.fa-warning:before { content: "⚠"; }
+.fa-info:before { content: "ℹ"; }
+.fa-info-circle:before { content: "ℹ"; }
+.fa-question:before { content: "?"; }
+.fa-question-circle:before { content: "❓"; }
+.fa-plus:before { content: "+"; }
+.fa-plus-circle:before { content: "➕"; }
+.fa-minus:before { content: "-"; }
+.fa-minus-circle:before { content: "➖"; }
+.fa-edit:before { content: "✏"; }
+.fa-trash:before { content: "🗑"; }
+.fa-delete:before { content: "🗑"; }
+.fa-save:before { content: "💾"; }
+.fa-download:before { content: "⬇"; }
+.fa-upload:before { content: "⬆"; }
+.fa-file:before { content: "📄"; }
+.fa-file-text:before { content: "📄"; }
+.fa-file-o:before { content: "📄"; }
+.fa-folder:before { content: "📁"; }
+.fa-folder-open:before { content: "📂"; }
+.fa-search:before { content: "🔍"; }
+.fa-filter:before { content: "🔽"; }
+.fa-list:before { content: "📋"; }
+.fa-list-alt:before { content: "📋"; }
+.fa-th:before { content: "⊞"; }
+.fa-th-list:before { content: "☰"; }
+.fa-bars:before { content: "☰"; }
+.fa-navicon:before { content: "☰"; }
+.fa-reorder:before { content: "☰"; }
+.fa-gear:before { content: "⚙"; }
+.fa-cog:before { content: "⚙"; }
+.fa-cogs:before { content: "⚙"; }
+.fa-wrench:before { content: "🔧"; }
+.fa-refresh:before { content: "🔄"; }
+.fa-spinner:before { content: "⟳"; }
+.fa-ban:before { content: "🚫"; }
+.fa-print:before { content: "🖨"; }
+.fa-envelope:before { content: "✉"; }
+.fa-envelope-o:before { content: "✉"; }
+.fa-bell:before { content: "🔔"; }
+.fa-bell-o:before { content: "🔔"; }
+.fa-star:before { content: "★"; }
+.fa-star-o:before { content: "☆"; }
+.fa-heart:before { content: "❤"; }
+.fa-heart-o:before { content: "♡"; }
+.fa-eye:before { content: "👁"; }
+.fa-eye-slash:before { content: "🙈"; }
+.fa-comment:before { content: "💬"; }
+.fa-comment-o:before { content: "💬"; }
+.fa-comments:before { content: "💬"; }
+.fa-comments-o:before { content: "💬"; }
+.fa-share:before { content: "↗"; }
+.fa-share-alt:before { content: "↗"; }
+.fa-link:before { content: "🔗"; }
+.fa-chain:before { content: "🔗"; }
+.fa-external-link:before { content: "↗"; }
+.fa-tag:before { content: "🏷"; }
+.fa-tags:before { content: "🏷"; }
+.fa-bookmark:before { content: "🔖"; }
+.fa-bookmark-o:before { content: "🔖"; }
+.fa-flag:before { content: "🚩"; }
+.fa-flag-o:before { content: "🚩"; }
+.fa-location-arrow:before { content: "➤"; }
+.fa-map-marker:before { content: "📍"; }
+.fa-phone:before { content: "📞"; }
+.fa-mobile:before { content: "📱"; }
+.fa-laptop:before { content: "💻"; }
+.fa-desktop:before { content: "🖥"; }
+.fa-tablet:before { content: "📱"; }
+.fa-database:before { content: "🗃"; }
+.fa-server:before { content: "🖥"; }
+.fa-power-off:before { content: "⏻"; }
+.fa-circle:before { content: "●"; }
+.fa-circle-o:before { content: "○"; }
+.fa-square:before { content: "■"; }
+.fa-square-o:before { content: "□"; }
+.fa-dot-circle-o:before { content: "◉"; }
+.fa-check-square:before { content: "☑"; }
+.fa-check-square-o:before { content: "☑"; }
+.fa-arrow-up:before { content: "↑"; }
+.fa-arrow-down:before { content: "↓"; }
+.fa-arrow-left:before { content: "←"; }
+.fa-arrow-right:before { content: "→"; }
+.fa-arrows:before { content: "↕"; }
+.fa-caret-up:before { content: "▲"; }
+.fa-caret-down:before { content: "▼"; }
+.fa-caret-left:before { content: "◀"; }
+.fa-caret-right:before { content: "▶"; }
+.fa-angle-up:before { content: "⌃"; }
+.fa-angle-down:before { content: "⌄"; }
+.fa-angle-left:before { content: "⌅"; }
+.fa-angle-right:before { content: "⌆"; }
+.fa-chevron-up:before { content: "⌃"; }
+.fa-chevron-down:before { content: "⌄"; }
+.fa-chevron-left:before { content: "⌅"; }
+.fa-chevron-right:before { content: "⌆"; }
+
+/* Chart and Graph Icons */
+.fa-bar-chart:before { content: "📊"; }
+.fa-line-chart:before { content: "📈"; }
+.fa-area-chart:before { content: "📊"; }
+.fa-pie-chart:before { content: "🥧"; }
+
+/* User Management Icons */
+.fa-user-plus:before { content: "👤+"; }
+.fa-user-minus:before { content: "👤-"; }
+.fa-user-times:before { content: "👤✗"; }
+.fa-user-secret:before { content: "🕵"; }
+.fa-user-circle:before { content: "👤"; }
+.fa-user-circle-o:before { content: "👤"; }
+
+/* File Type Icons */
+.fa-file-pdf-o:before { content: "📄"; }
+.fa-file-excel-o:before { content: "📊"; }
+.fa-file-word-o:before { content: "📄"; }
+.fa-file-text-o:before { content: "📄"; }
+
+/* Status Icons */
+.fa-spinner:before { 
+    content: "⟳"; 
+    animation: fa-spin 2s infinite linear;
+}
+
+.fa-circle-o-notch:before { 
+    content: "⟳"; 
+    animation: fa-spin 2s infinite linear;
+}
+
+@keyframes fa-spin {
+    0% { transform: rotate(0deg); }
+    100% { transform: rotate(359deg); }
+}
+
+/* Size modifiers */
+.fa-lg {
+    font-size: 1.33333333em;
+    line-height: 0.75em;
+    vertical-align: -15%;
+}
+
+.fa-2x { font-size: 2em; }
+.fa-3x { font-size: 3em; }
+.fa-4x { font-size: 4em; }
+.fa-5x { font-size: 5em; }
+
+/* Fixed width */
+.fa-fw {
+    width: 1.28571429em;
+    text-align: center;
+}
+
+/* Pull left/right */
+.fa-pull-left {
+    float: left;
+    margin-right: 0.3em;
+}
+
+.fa-pull-right {
+    float: right;
+    margin-left: 0.3em;
+}
+
+/* Borders */
+.fa-border {
+    padding: 0.2em 0.25em 0.15em;
+    border: solid 0.08em #eeeeee;
+    border-radius: 0.1em;
+}
+
+/* List icons */
+.fa-ul {
+    padding-left: 0;
+    margin-left: 2.14285714em;
+    list-style-type: none;
+}
+
+.fa-ul > li {
+    position: relative;
+}
+
+.fa-li {
+    position: absolute;
+    left: -2.14285714em;
+    width: 2.14285714em;
+    top: 0.14285714em;
+    text-align: center;
+}
